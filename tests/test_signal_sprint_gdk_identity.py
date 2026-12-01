@@ -491,5 +491,179 @@ class GdkIdentityContractTests(unittest.TestCase):
 
 
 
+def current_fake_transport(state, config, job, commit_sha="b" * 40):
+    """Stateful in-memory transport; never calls GitHub or mutates a real ref."""
+    base = f"repos/{config.source_repository}/"
+    target = f"contents/products/{job.slug}/store/approved-identity.json?ref="
+
+    def api(endpoint, body=None, allow_missing=False):
+        state["api_calls"].append(endpoint)
+        if endpoint == base + "git/ref/heads/" + job.source_branch:
+            return {"object": {"sha": state["head"]}}
+        if endpoint.startswith(base + f"contents/products/{job.slug}/manifest.json?ref="):
+            value = {"slug": job.slug, "kind": "game"}
+            return {"encoding": "base64",
+                    "content": base64.b64encode(json.dumps(value).encode()).decode()}
+        if endpoint.startswith(base + f"contents/proposals/{job.slug}.json?ref="):
+            value = {"slug": job.slug, "title": job.display_name}
+            return {"encoding": "base64",
+                    "content": base64.b64encode(json.dumps(value).encode()).decode()}
+        if endpoint.startswith(base + target):
+            return state["approved_identity"]
+        if endpoint == "graphql":
+            state["writes"].append(body)
+            additions = body["variables"]["input"]["fileChanges"]["additions"]
+            if len(additions) != 1:
+                raise AssertionError("expected exactly one add-only Identity file")
+            state["approved_identity"] = {
+                "encoding": "base64",
+                "content": additions[0]["contents"],
+            }
+            state["head"] = commit_sha
+            return {"data": {"createCommitOnBranch": {
+                "commit": {"oid": commit_sha, "url": "https://github.invalid/commit"}
+            }}}
+        raise AssertionError("unexpected fake transport endpoint: " + endpoint)
+
+    return api
+
+
+def current_apply_inputs(tmp_path):
+    config = ProductConfig.load(ROOT / "config.json")
+    job = Job.validate(
+        raw_job(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID, CURRENT_SOURCE_BRANCH, dry_run=False),
+        config,
+    )
+    identity_path = Path(tmp_path) / "current-1a349-identity.json"
+    identity_path.write_text(
+        json.dumps(gdk_identity(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID)),
+        encoding="utf-8",
+    )
+    official = OfficialIdentityProvider(identity_path).lookup(job)
+    package = {"sha256": "d" * 64, "signature_status": "NOTSIGNED"}
+    return config, job, official, package
+
+
+class GdkCurrentLineageReplayTests(unittest.TestCase):
+    def test_current_1a349_first_apply_then_identical_replay_is_existing_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config, job, official, package = current_apply_inputs(tmp)
+            commit_sha = "b" * 40
+            state = {
+                "head": CURRENT_SOURCE_SHA,
+                "approved_identity": None,
+                "api_calls": [],
+                "writes": [],
+            }
+            client = GitHubReturnClient(current_fake_transport(state, config, job, commit_sha))
+
+            first = client.return_identity(job, config, official, package, apply=True)
+            self.assertEqual(first["status"], "APPLIED")
+            self.assertEqual(first["commit_sha"], commit_sha)
+            self.assertEqual(len(state["writes"]), 1)
+            self.assertEqual(state["head"], commit_sha)
+            approved_after_first = dict(state["approved_identity"])
+            approved_json = json.loads(base64.b64decode(approved_after_first["content"]))
+            self.assertEqual(approved_json["request_id"], CURRENT_REQUEST_ID)
+            self.assertEqual(approved_json["source_sha"], CURRENT_SOURCE_SHA)
+            self.assertEqual(approved_json["packaging_family"], "GDK")
+            self.assertNotIn("version", approved_json)
+            mutation = state["writes"][0]["variables"]["input"]
+            self.assertEqual(mutation["expectedHeadOid"], CURRENT_SOURCE_SHA)
+            self.assertEqual(
+                mutation["fileChanges"]["additions"][0]["path"],
+                "products/signal-sprint/store/approved-identity.json",
+            )
+
+            second = client.return_identity(job, config, official, package, apply=True)
+            self.assertEqual(second["status"], "EXISTING_VERIFIED")
+            self.assertEqual(second["commit_sha"], commit_sha)
+            self.assertEqual(len(state["writes"]), 1)
+            self.assertEqual(sum(endpoint == "graphql" for endpoint in state["api_calls"]), 1)
+            self.assertEqual(state["approved_identity"], approved_after_first)
+            self.assertEqual(state["head"], commit_sha)
+
+    def test_current_1a349_conflicting_existing_identity_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config, job, official, package = current_apply_inputs(tmp)
+            commit_sha = "b" * 40
+            state = {
+                "head": CURRENT_SOURCE_SHA,
+                "approved_identity": None,
+                "api_calls": [],
+                "writes": [],
+            }
+            client = GitHubReturnClient(current_fake_transport(state, config, job, commit_sha))
+            first = client.return_identity(job, config, official, package, apply=True)
+            self.assertEqual(first["status"], "APPLIED")
+
+            changed = json.loads(base64.b64decode(state["approved_identity"]["content"]))
+            changed["store_id"] = "9N21MJM7S57Q"
+            changed["name"] = "OkinawaDesktopTools.SignalSprint.Foreign"
+            conflicting = {
+                "encoding": "base64",
+                "content": base64.b64encode(json.dumps(changed).encode()).decode(),
+            }
+            state["approved_identity"] = conflicting
+
+            with self.assertRaisesRegex(Exception, "will not be overwritten"):
+                client.return_identity(job, config, official, package, apply=True)
+            self.assertEqual(len(state["writes"]), 1)
+            self.assertEqual(state["approved_identity"], conflicting)
+            self.assertEqual(state["head"], commit_sha)
+
+    def test_current_1a349_stale_branch_head_fails_before_any_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config, job, official, package = current_apply_inputs(tmp)
+            state = {
+                "head": "c" * 40,
+                "approved_identity": None,
+                "api_calls": [],
+                "writes": [],
+            }
+            client = GitHubReturnClient(current_fake_transport(state, config, job))
+            with self.assertRaisesRegex(Exception, "HEAD changed before identity return"):
+                client.return_identity(job, config, official, package, apply=True)
+            self.assertEqual(len(state["writes"]), 0)
+            self.assertIsNone(state["approved_identity"])
+
+    def test_current_1a349_source_request_branch_and_identity_drift_fail_before_api(self):
+        config = ProductConfig.load(ROOT / "config.json")
+        identity_path = Path(tempfile.mkdtemp()) / "current-1a349-identity.json"
+        self.addCleanup(lambda: identity_path.parent.exists() and __import__("shutil").rmtree(identity_path.parent))
+        api_calls = []
+
+        cases = (
+            ("source", raw_job("a" * 40, "game-signal-sprint-" + "a" * 40,
+                               CURRENT_SOURCE_BRANCH, dry_run=False),
+             gdk_identity(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID)),
+            ("request", raw_job(CURRENT_SOURCE_SHA, "game-signal-sprint-unreviewed-current",
+                                CURRENT_SOURCE_BRANCH, dry_run=False),
+             gdk_identity(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID)),
+            ("branch", raw_job(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID,
+                               "codex/unreviewed-signal-sprint-branch", dry_run=False),
+             gdk_identity(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID)),
+            ("identity_fingerprint", raw_job(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID,
+                                             CURRENT_SOURCE_BRANCH, dry_run=False),
+             {**gdk_identity(CURRENT_SOURCE_SHA, CURRENT_REQUEST_ID), "store_id": "9N21MJM7S57Q"}),
+        )
+        for name, raw, identity in cases:
+            with self.subTest(case=name):
+                identity_path.write_text(json.dumps(identity), encoding="utf-8")
+                job = Job.validate(raw, config)
+                def api(endpoint, body=None, allow_missing=False):
+                    api_calls.append((endpoint, body))
+                    raise AssertionError("invalid current-source tuple must fail before GitHub API")
+                with self.assertRaises(Exception):
+                    official = OfficialIdentityProvider(identity_path).lookup(job)
+                    GitHubReturnClient(api).return_identity(
+                        job, config, official,
+                        {"sha256": "d" * 64, "signature_status": "NOTSIGNED"},
+                        apply=True,
+                    )
+                self.assertEqual(api_calls, [])
+
+
+
 if __name__ == "__main__":
     unittest.main()
