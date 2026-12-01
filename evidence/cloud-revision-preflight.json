@@ -1,0 +1,17 @@
+{
+  "schema": "signal-sprint-cloud-revision-preflight-v2",
+  "status": "HOLD_REVISION_NOT_IN_FROZEN_SOURCE",
+  "product_source": "1a349faa41663c417c40710140a4d50c79b62b78",
+  "required_revision": "9ccd7ff4389b3ca0e45c8407d7369a00f4302cf2",
+  "workflow_head_sha": "2429737b53885e244c935433018f9e3402f268dc",
+  "actual_workflow_head_sha": "2429737b53885e244c935433018f9e3402f268dc",
+  "actions_run_id": 46724918222,
+  "source_exists": true,
+  "revision_exists": true,
+  "ancestry_exit_code": 1,
+  "revision_included": false,
+  "failure_reason": null,
+  "physical_gui_verified": false,
+  "independent_build_verified": false,
+  "product_acceptance": false
+}
