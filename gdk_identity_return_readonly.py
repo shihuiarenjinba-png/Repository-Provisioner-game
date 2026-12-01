@@ -39,7 +39,7 @@ HEX64 = re.compile(r"^[a-f0-9]{64}$")
 
 def git_blob_sha(raw: bytes) -> str:
     """Return the Git SHA-1 blob object ID for exact file bytes."""
-    header = b"blob " + str(len(raw)).encode("ascii") + b"\\0"
+    header = b"blob " + str(len(raw)).encode("ascii") + b"\0"
     return hashlib.sha1(header + raw).hexdigest()
 
 
