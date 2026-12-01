@@ -16,11 +16,20 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
-      - run: python -m py_compile provisioner.py package_identity_provisioner.py gdk_current_lineage_post_identity_preflight.py
+      - run: python -m py_compile provisioner.py package_identity_provisioner.py gdk_current_lineage_post_identity_preflight.py gdk_identity_return_readonly.py verify_signal_sprint_gdk_identity_return.py
       - run: python gdk_current_lineage_post_identity_preflight.py --identity-preview evidence/signal-sprint-gdk-identity-return-preview.json --sdk-capability evidence/gdk-sdk-capability.json --revision-preflight evidence/cloud-revision-preflight.json --output preflight-ci-result.json
       - run: python -c "import json; d=json.load(open('preflight-ci-result.json', encoding='utf-8')); assert d['status']=='HOLD_POST_IDENTITY_PACKAGE_PREREQUISITES'; assert d['identity_reference_reused'] is True; assert d['identity_request_again_required'] is False; assert d['ordinary_msix_allowed'] is False; assert d['gdk_package_verified'] is False; assert d['physical_gui_verified'] is False; assert d['product_acceptance'] is False"
+      - name: Verify live GDK Identity return with read-only GitHub GETs
+        run: python verify_signal_sprint_gdk_identity_return.py --identity-preview evidence/signal-sprint-gdk-identity-return-preview.json --output live-gdk-identity-return-readonly.json
+      - name: Assert live verifier remains read-only and fail-closed
+        run: python -c "import json; d=json.load(open('live-gdk-identity-return-readonly.json', encoding='utf-8')); assert d['read_only'] is True; assert d['github_write_calls']==0; assert d['cas_write_performed'] is False; assert d['central_ledger_modified'] is False; assert d['ordinary_msix_allowed'] is False; assert d['physical_gui_verified'] is False; assert d['gdk_package_verified'] is False; assert d['product_acceptance'] is False; assert d['outcome']!='CONFLICT'"
       - uses: actions/upload-artifact@v4
         with:
           name: signal-sprint-post-identity-preflight-${{ matrix.os }}
           path: preflight-ci-result.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signal-sprint-gdk-identity-readonly-${{ matrix.os }}
+          path: live-gdk-identity-return-readonly.json
           if-no-files-found: error

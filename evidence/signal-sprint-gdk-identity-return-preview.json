@@ -35,12 +35,12 @@
   },
   "request_provenance": {
     "readiness_artifact": {
-      "artifact_id": 15527627462,
+      "artifact_id": 15543374514,
       "name": "signal-sprint-gdk-package-readiness",
-      "zip_sha256": "1adcecb9fda3288e7511c5a6dfcfe77d18ffb6a79b885c419a593081817f3884",
-      "zip_size_bytes": 3781
+      "zip_sha256": "72d2614ffa35d200728a716f61bf8726987d4a2f221ef173ce21987b56289cbe",
+      "zip_size_bytes": 3775
     },
-    "readiness_file_sha256": "d1029c0d324731c5f38617ca7cde4b42238d7d5818242471d33f274e3dcd7b7f",
+    "readiness_file_sha256": "d842b0be61a3c7d9c5cd206fbded44509fa8af40d52bd01a3e57d75ccd6d59df",
     "request_payload_sha256": "4cdeeb786dc1508785eb3d41356b8f2ad15c33355ec2db22a3298d2c60b51a3b",
     "request_id": "game-signal-sprint-1a349faa41663c417c40710140a4d50c79b62b78",
     "source_sha": "1a349faa41663c417c40710140a4d50c79b62b78",
@@ -52,26 +52,26 @@
     "status": "PASS_INDEPENDENT_BUILD_ONLY",
     "source_sha": "1a349faa41663c417c40710140a4d50c79b62b78",
     "pr30_source_sha": "a377043d3c9ab0c71d9a100cdb841dd7000313b9",
-    "run_id": 46724918175,
-    "run_url": "https://github.com/shihuiarenjinba-png/AI-Game-Factory/actions/runs/46724918175",
+    "run_id": 46756936888,
+    "run_url": "https://github.com/shihuiarenjinba-png/AI-Game-Factory/actions/runs/46756936888",
     "run_status": "completed",
     "run_conclusion": "success",
     "completed_run_required": true,
-    "workflow_head_sha": "2429737b53885e244c935433018f9e3402f268dc",
-    "exe_artifact_id": 15529832353,
-    "exe_artifact_zip_sha256": "fe73d9f35717879bf04dcb81b5c4fde0fa45ffc1ae868c225f603b1f3a3f40fb",
-    "exe_sha256": "496b551bb4214f54c7ecb791c01659c3b7673d083a98b834b660164e288a8e37",
-    "exe_size_bytes": 11454187,
+    "workflow_head_sha": "102dcb0a3e57b6a2ba1380ae6f71cd72abf2da72",
+    "exe_artifact_id": 15543853952,
+    "exe_artifact_zip_sha256": "375b4c520ee9043d87c1dc9cdaa9c1eb506f195d3c62015eeab995c19b5ea190",
+    "exe_sha256": "d33ff7d813d3572ccd4152e5d69a6583a5c12864685487e75488614558fd2508",
+    "exe_size_bytes": 11453305,
     "attestation_artifact": {
-      "artifact_id": 15530061034,
+      "artifact_id": 15545018001,
       "name": "signal-sprint-completed-build-attestation",
-      "zip_sha256": "106cabccc8c9ea4e8e5a149906603c7f7619867bb7d73f57c1e4d889b072b222",
-      "zip_size_bytes": 11209223
+      "zip_sha256": "1325969026c310604f6f0a454f5432e0ad74c6310740d3322929eb41218f761a",
+      "zip_size_bytes": 11208793
     },
-    "attestation_file_sha256": "7c48213bf36b23f6d85d782339d82990fe1a257c9772c931ef0319fd3087cfd6",
-    "build_proof_artifact_id": 15529537930,
-    "build_proof_artifact_digest": "sha256:eba045330e73c82bc5229e608c382ed72f316628cb61868e94f5a8bfacd0fc29",
-    "build_proof_artifact_zip_size_bytes": 2177,
+    "attestation_file_sha256": "22f6b4cfb79db1de216abeebf2bf18e5ffc580cbf62692c15f637cdaae806d79",
+    "build_proof_artifact_id": 15543839678,
+    "build_proof_artifact_digest": "sha256:2c29241ded39a15914252fe811f1e5c4a6662f51648446f70b849f0db6ba4667",
+    "build_proof_artifact_zip_size_bytes": 2169,
     "independent_build_verified": true,
     "build_provenance_verified": true,
     "physical_gui_verified": false,
@@ -97,5 +97,5 @@
     "ordinary_msix_allowed": false
   },
   "next_stage": "EXPLICIT_CAS_REVIEW_REQUIRED",
-  "receipt_sha256": "de4e346df03a01572ba294c66b13657d045c59c202bb7c4edd31d578b13b6a66"
+  "receipt_sha256": "ad9238843178b94948769bcb9a7fa30a9834fdf67fdbc3af007e07f379a521cb"
 }

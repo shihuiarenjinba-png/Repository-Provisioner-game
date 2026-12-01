@@ -1,5 +1,5 @@
 {
-  "build_run_id": 46724918175,
+  "build_run_id": 46756936888,
   "expected_sdk_version": null,
   "gdk_package_verified": false,
   "host_os": "Windows",
@@ -20,5 +20,13 @@
   "store_submitted": false,
   "submission_validator": null,
   "submission_validator_executed": false,
-  "workflow_head_sha": "2429737b53885e244c935433018f9e3402f268dc"
+  "workflow_head_sha": "102dcb0a3e57b6a2ba1380ae6f71cd72abf2da72",
+  "artifact_provenance": {
+    "run_id": 46756936888,
+    "artifact_id": 15544119579,
+    "artifact_name": "signal-sprint-gdk-sdk-capability",
+    "artifact_zip_sha256": "da9b96e7f94892c6f68b024ef63a216cbcd5cd3f1f7b718321ba9ea7856e1603",
+    "artifact_zip_size_bytes": 616,
+    "artifact_file_sha256": "d186b6d3adf4622f14866bfad577b94f0d9f9236adfd7a624c10550192ac5735"
+  }
 }
