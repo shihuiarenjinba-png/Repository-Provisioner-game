@@ -16,6 +16,7 @@
   "delivery_gates_ready": false,
   "exe_sha256": "496b551bb4214f54c7ecb791c01659c3b7673d083a98b834b660164e288a8e37",
   "first_missing_condition": "approved_identity_file",
+  "first_missing_reason": "HOLD_APPROVED_IDENTITY_FILE_NOT_RETURNED",
   "gates": {
     "approved_assets": {
       "reason": "HOLD_APPROVED_GDK_ASSET_MANIFEST_MISSING",
