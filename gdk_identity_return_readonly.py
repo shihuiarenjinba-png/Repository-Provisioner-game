@@ -10,6 +10,8 @@ import base64
 import hashlib
 import json
 import re
+import urllib.error
+import urllib.request
 from typing import Any, Callable
 from urllib.parse import quote, urlencode
 
@@ -41,6 +43,50 @@ def git_blob_sha(raw: bytes) -> str:
     """Return the Git SHA-1 blob object ID for exact file bytes."""
     header = b"blob " + str(len(raw)).encode("ascii") + b"\0"
     return hashlib.sha1(header + raw).hexdigest()
+
+
+def github_get(endpoint: str, body: dict[str, Any] | None = None,
+               allow_missing: bool = False) -> Any:
+    """Unauthenticated GET against the public Factory repository; never writes."""
+    if body is not None or endpoint == "graphql":
+        raise ConflictError("READONLY_RETURN_WRITE_ENDPOINT_FORBIDDEN")
+    if not isinstance(endpoint, str) or not endpoint.startswith("repos/"):
+        raise ConflictError("READONLY_RETURN_ENDPOINT_NOT_ALLOWLISTED")
+    request = urllib.request.Request(
+        "https://api.github.com/" + endpoint,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "SignalSprint-GDK-ReadOnly-Verifier",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read(8 * 1024 * 1024 + 1)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(4096).decode("utf-8", errors="replace")
+        if allow_missing and exc.code == 404:
+            return None
+        if (exc.code == 429 or exc.code >= 500
+                or (exc.code == 403 and (
+                    "rate limit" in detail.lower()
+                    or exc.headers.get("X-RateLimit-Remaining") == "0"
+                ))):
+            raise RetryableError("GitHub read API temporarily unavailable") from exc
+        if exc.code in {401, 403}:
+            raise HoldError("GitHub read access is insufficient") from exc
+        if exc.code == 404:
+            raise ConflictError("GitHub branch or commit was not found") from exc
+        raise HoldError("GitHub read API failed (HTTP " + str(exc.code) + ")") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RetryableError("GitHub read API transport failed") from exc
+    if len(raw) > 8 * 1024 * 1024:
+        raise HoldError("GitHub read response exceeded size limit")
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise RetryableError("GitHub read API returned invalid JSON") from exc
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -119,7 +165,7 @@ class ReadOnlyGdkIdentityReturnVerifier:
     """Read GitHub ref, Contents, path history, commit and tree; never write."""
 
     def __init__(self, api: Callable[..., Any] | None = None):
-        self.api = api or GitHubReturnClient._gh_api
+        self.api = api or github_get
 
     @staticmethod
     def _base_receipt(
