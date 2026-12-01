@@ -86,7 +86,7 @@ def complete(tmp):
       "actions_run_id":46724918222,"source_exists":True,"revision_exists":True,"revision_included":True,
       "physical_gui_verified":False,"product_acceptance":False}
     gui={"schema":"signal-sprint-gdk-physical-gui-v1","source_sha":g.SOURCE,
-      "exe_sha256":PREVIEW["build_provenance"]["exe_sha256"],"physical_gui_verified":True,
+      "exe_sha256":PREVIEW["build_provenance"]["exe_sha256"],"workflow_head_sha":head,"actions_run_id":46724918223,"physical_gui_verified":True,
       "ja_en_uia_verified":True,"lost_state_verified":True,"human_qa_verified":True,"product_acceptance":False}
     return raw,cas,ver,manifest,files,sdk,msix,{"sha256":ph,"size_bytes":len(pkg)},signing,revision,gui
 
