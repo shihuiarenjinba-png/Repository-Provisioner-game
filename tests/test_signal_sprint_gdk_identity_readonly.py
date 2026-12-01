@@ -267,7 +267,7 @@ class ReadOnlyGdkIdentityReturnTests(unittest.TestCase):
 
     def test_git_blob_sha_uses_git_blob_header_not_raw_sha1(self):
         raw = b"Signal Sprint\n"
-        expected = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\\0" + raw).hexdigest()
+        expected = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
         self.assertEqual(git_blob_sha(raw), expected)
 
 
