@@ -20,6 +20,11 @@ from gdk_identity_return_readonly import (
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 
 
+def wrapped_base64(raw):
+    encoded = base64.b64encode(raw).decode("ascii")
+    return encoded[:20] + "\\n" + encoded[20:]
+
+
 def current_job(source_sha=SOURCE, request_id=REQUEST, source_branch=BRANCH):
     config = ProductConfig.load(ROOT / "config.json")
     return Job.validate({
@@ -117,7 +122,7 @@ class FakeGitHub:
                 "type": "file",
                 "path": IDENTITY_PATH,
                 "encoding": "base64",
-                "content": base64.b64encode(raw).decode("ascii"),
+                "content": wrapped_base64(raw),
                 "size": len(raw),
                 "sha": observed_blob,
             }
@@ -134,7 +139,7 @@ class FakeGitHub:
             return {"object": {"sha": self.head}}
         if endpoint == base + f"contents/products/signal-sprint/manifest.json?ref={self.branch_ref}":
             raw = json.dumps({"slug": "signal-sprint", "kind": "game"}).encode()
-            return {"encoding": "base64", "content": base64.b64encode(raw).decode()}
+            return {"encoding": "base64", "content": wrapped_base64(raw)}
         if endpoint == base + f"contents/proposals/signal-sprint.json?ref={self.branch_ref}":
             raw = json.dumps({
                 "slug": "signal-sprint",
