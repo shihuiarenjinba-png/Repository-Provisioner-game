@@ -243,7 +243,13 @@ class ReadOnlyGdkIdentityReturnVerifier:
                 if body is not None or endpoint == "graphql":
                     raise ConflictError("READONLY_RETURN_WRITE_ENDPOINT_FORBIDDEN")
                 calls.append(endpoint)
-                return self.api(endpoint, body=None, allow_missing=allow_missing)
+                value = self.api(endpoint, body=None, allow_missing=allow_missing)
+                if (isinstance(value, dict) and value.get("encoding") == "base64"
+                        and isinstance(value.get("content"), str)):
+                    # GitHub Contents API may wrap base64 with line breaks.
+                    value = dict(value)
+                    value["content"] = "".join(value["content"].split())
+                return value
 
             ref = read(base + "git/ref/heads/" + BRANCH)
             head_sha = ref.get("object", {}).get("sha") if isinstance(ref, dict) else None
