@@ -1,7 +1,7 @@
-"""Run the read-only GitHub verifier for the current Signal Sprint GDK return.
+"""Run the read-only GitHub verifier for the public current Signal Sprint GDK return.
 
-Requires GitHub CLI authentication with contents:read on AI-Game-Factory.
-No write scope is used or required.
+Uses unauthenticated GitHub REST GET requests only. No token or write scope
+is required.
 """
 from __future__ import annotations
 
