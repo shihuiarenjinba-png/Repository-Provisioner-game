@@ -36,6 +36,19 @@ class Hold(Exception): pass
 class Conflict(Exception): pass
 
 def sha(b): return hashlib.sha256(b).hexdigest()
+def file_digest(path,limit=4_294_967_296):
+    p=Path(path)
+    if p.is_symlink(): raise Conflict("CONFLICT_ARTIFACT_SYMLINK:"+p.name)
+    if not p.exists() or not p.is_file(): raise Hold("HOLD_ARTIFACT_NOT_FOUND:"+p.name)
+    before=p.stat()
+    require(0 < before.st_size <= limit,"HOLD_ARTIFACT_SIZE_INVALID")
+    h=hashlib.sha256()
+    with p.open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b""): h.update(chunk)
+    after=p.stat()
+    require(before.st_size==after.st_size and before.st_mtime_ns==after.st_mtime_ns
+            and before.st_ino==after.st_ino,"CONFLICT_ARTIFACT_CHANGED_WHILE_HASHING",True)
+    return {"sha256":h.hexdigest(),"size_bytes":before.st_size}
 def canon(v): return sha(json.dumps(v, sort_keys=True, separators=(",",":"), ensure_ascii=False).encode())
 def require(ok, code, conflict=False):
     if not ok: raise (Conflict if conflict or code.startswith("CONFLICT_") else Hold)(code)
@@ -217,7 +230,7 @@ def sdk_ok(r,p):
     for key in ("makepkg","submission_validator"):
         t=r.get(key) or {}; path=Path(t.get("path",""))
         require(path.is_absolute() and path.is_file() and not path.is_symlink(),"HOLD_GDK_"+key.upper()+"_NOT_FOUND")
-        require(root.resolve() in path.resolve().parents and sha(path.read_bytes())==t.get("sha256")==t.get("approved_sha256"),
+        require(root.resolve() in path.resolve().parents and file_digest(path,1_000_000_000)["sha256"]==t.get("sha256")==t.get("approved_sha256"),
                 "CONFLICT_GDK_"+key.upper()+"_SHA_OR_ROOT",True)
         require(t.get("signature_status")=="Valid" and t.get("signer_organization")=="Microsoft Corporation",
                 "HOLD_GDK_"+key.upper()+"_SIGNATURE_NOT_VERIFIED")
@@ -279,7 +292,7 @@ def assess(p,identity=None,cas=None,version=None,manifest=None,asset_files=None,
       "identity_request_again_required":False,"workflow_head_sha":p["build_provenance"]["workflow_head_sha"],
       "build_run_id":p["build_provenance"]["run_id"],"exe_sha256":p["build_provenance"]["exe_sha256"],
       "gates":gates,"package_inputs_ready":inputs,"delivery_gates_ready":delivery,
-      "first_missing_condition":first,"missing_or_rejected":missing,
+      "first_missing_condition":first,"first_missing_reason":gates[first]["reason"] if first else None,"missing_or_rejected":missing,
       "physical_gui_verified":gg["status"]=="PASS","gdk_package_verified":False,"product_acceptance":False,
       "ordinary_msix_allowed":False,"authorization":{"request_submitted":False,"cas_write_performed":False,
       "makepkg_executed":False,"sdk_executed":False,"signing_performed":False,"msixvc2_built":False,
@@ -306,7 +319,7 @@ def revision_ok(r,p):
     b=p["build_provenance"]
     require(r.get("schema")=="signal-sprint-cloud-revision-preflight-v2" and r.get("product_source")==SOURCE
       and r.get("required_revision")==WIN_LOSE and r.get("workflow_head_sha")==b["workflow_head_sha"]
-      and r.get("actual_workflow_head_sha")==b["workflow_head_sha"] and type(r.get("actions_run_id")) is int
+      and r.get("actual_workflow_head_sha")==b["workflow_head_sha"] and type(r.get("actions_run_id")) is int and r["actions_run_id"]>0
       and r.get("source_exists") is True and r.get("revision_exists") is True
       and r.get("physical_gui_verified") is False and r.get("product_acceptance") is False,
       "CONFLICT_WIN_LOSE_REVISION_RECEIPT_BINDING",True)
@@ -316,7 +329,10 @@ def revision_ok(r,p):
 def gui_ok(r,p):
     if r is None: raise Hold("HOLD_PHYSICAL_GDK_GUI_RECEIPT_MISSING")
     require(r.get("schema")=="signal-sprint-gdk-physical-gui-v1" and r.get("source_sha")==SOURCE
-      and r.get("exe_sha256")==p["build_provenance"]["exe_sha256"] and r.get("physical_gui_verified") is True
+      and r.get("exe_sha256")==p["build_provenance"]["exe_sha256"]
+      and r.get("workflow_head_sha")==p["build_provenance"]["workflow_head_sha"]
+      and type(r.get("actions_run_id")) is int and r["actions_run_id"]>0
+      and r.get("physical_gui_verified") is True
       and r.get("ja_en_uia_verified") is True and r.get("lost_state_verified") is True
       and r.get("human_qa_verified") is True and r.get("product_acceptance") is False,
       "CONFLICT_PHYSICAL_GDK_GUI_RECEIPT",True)
@@ -338,7 +354,7 @@ def main():
         pkg=None
         if x.msixvc2_artifact:
             q=Path(x.msixvc2_artifact); require(q.is_file() and not q.is_symlink(),"HOLD_GDK_MSIXVC2_ARTIFACT_BYTES_NOT_DOWNLOADED")
-            pkg={"sha256":sha(q.read_bytes()),"size_bytes":q.stat().st_size}
+            pkg=file_digest(q)
         out=assess(p,ident,load_json(x.cas_receipt),load_json(x.version_approval),load_json(x.assets_manifest),files,
           load_json(x.sdk_capability),load_json(x.msixvc2_receipt),pkg,load_json(x.signing_receipt),
           load_json(x.revision_preflight),load_json(x.physical_gui_receipt))
