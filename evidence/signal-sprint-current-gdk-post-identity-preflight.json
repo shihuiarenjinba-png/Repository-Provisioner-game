@@ -1,0 +1,94 @@
+{
+  "authorization": {
+    "cas_write_performed": false,
+    "central_ledger_modified": false,
+    "gdk_package_authorized": false,
+    "makepkg_executed": false,
+    "msixvc2_built": false,
+    "pr30_source_modified": false,
+    "product_source_modified": false,
+    "request_submitted": false,
+    "sdk_executed": false,
+    "signing_performed": false,
+    "store_submitted": false
+  },
+  "build_run_id": 46724918175,
+  "delivery_gates_ready": false,
+  "exe_sha256": "496b551bb4214f54c7ecb791c01659c3b7673d083a98b834b660164e288a8e37",
+  "first_missing_condition": "approved_identity_file",
+  "gates": {
+    "approved_assets": {
+      "reason": "HOLD_APPROVED_GDK_ASSET_MANIFEST_MISSING",
+      "status": "HOLD"
+    },
+    "approved_identity_file": {
+      "reason": "HOLD_APPROVED_IDENTITY_FILE_NOT_RETURNED",
+      "status": "HOLD"
+    },
+    "cas_receipt": {
+      "reason": "HOLD_CAS_RETURN_RECEIPT_NOT_PRESENT",
+      "status": "HOLD"
+    },
+    "functional_win_lose_revision": {
+      "reason": "HOLD_REQUIRED_WIN_LOSE_REVISION_NOT_IN_FROZEN_SOURCE",
+      "status": "HOLD"
+    },
+    "identity_reference": {
+      "reason": "VERIFIED",
+      "status": "PASS",
+      "value": {
+        "build_run_id": 46724918175,
+        "exe_sha256": "496b551bb4214f54c7ecb791c01659c3b7673d083a98b834b660164e288a8e37",
+        "preview_receipt_sha256": "de4e346df03a01572ba294c66b13657d045c59c202bb7c4edd31d578b13b6a66",
+        "workflow_head_sha": "2429737b53885e244c935433018f9e3402f268dc"
+      }
+    },
+    "msixvc2_artifact": {
+      "reason": "HOLD_GDK_MSIXVC2_ARTIFACT_NOT_BUILT",
+      "status": "HOLD"
+    },
+    "package_version": {
+      "reason": "HOLD_EXPLICIT_GDK_VERSION_APPROVAL_MISSING",
+      "status": "HOLD"
+    },
+    "physical_gui_human_qa": {
+      "reason": "HOLD_PHYSICAL_GDK_GUI_RECEIPT_MISSING",
+      "status": "HOLD"
+    },
+    "sdk_toolchain": {
+      "reason": "HOLD_GDK_SDK_ROOT_NOT_FOUND",
+      "status": "HOLD"
+    },
+    "signing": {
+      "reason": "HOLD_SIGNING_REQUIRES_VERIFIED_MSIXVC2",
+      "status": "HOLD"
+    }
+  },
+  "gdk_package_verified": false,
+  "identity_reference_fingerprint_sha256": "3c5a100f6d9f123e43b18b060e017d2fae3cbabd2d0c9ef55fa9492a8919b3a0",
+  "identity_reference_reused": true,
+  "identity_request_again_required": false,
+  "missing_or_rejected": [
+    "APPROVED_IDENTITY_FILE:HOLD_APPROVED_IDENTITY_FILE_NOT_RETURNED",
+    "CAS_RECEIPT:HOLD_CAS_RETURN_RECEIPT_NOT_PRESENT",
+    "PACKAGE_VERSION:HOLD_EXPLICIT_GDK_VERSION_APPROVAL_MISSING",
+    "APPROVED_ASSETS:HOLD_APPROVED_GDK_ASSET_MANIFEST_MISSING",
+    "SDK_TOOLCHAIN:HOLD_GDK_SDK_ROOT_NOT_FOUND",
+    "MSIXVC2_ARTIFACT:HOLD_GDK_MSIXVC2_ARTIFACT_NOT_BUILT",
+    "SIGNING:HOLD_SIGNING_REQUIRES_VERIFIED_MSIXVC2",
+    "FUNCTIONAL_WIN_LOSE_REVISION:HOLD_REQUIRED_WIN_LOSE_REVISION_NOT_IN_FROZEN_SOURCE",
+    "PHYSICAL_GUI_HUMAN_QA:HOLD_PHYSICAL_GDK_GUI_RECEIPT_MISSING"
+  ],
+  "next_stage": "RESOLVE_FIRST_MISSING_GDK_PREREQUISITE_THEN_RECHECK",
+  "ordinary_msix_allowed": false,
+  "package_inputs_ready": false,
+  "physical_gui_verified": false,
+  "pr30_source_sha": "a377043d3c9ab0c71d9a100cdb841dd7000313b9",
+  "product_acceptance": false,
+  "request_id": "game-signal-sprint-1a349faa41663c417c40710140a4d50c79b62b78",
+  "schema": "signal-sprint-current-gdk-post-identity-preflight-v1",
+  "scope": "GDK_GAME_ONLY",
+  "source_sha": "1a349faa41663c417c40710140a4d50c79b62b78",
+  "status": "HOLD_POST_IDENTITY_PACKAGE_PREREQUISITES",
+  "workflow_head_sha": "2429737b53885e244c935433018f9e3402f268dc"
+}
