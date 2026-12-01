@@ -194,6 +194,8 @@ class ReadOnlyGdkIdentityReturnVerifier:
             "identity_file_sha256": None,
             "identity_file_size_bytes": None,
             "identity_file_bytes_match": False,
+            "identity_path_commit_history_count": None,
+            "identity_path_latest_commit_sha": None,
             "identity_commit_sha": None,
             "identity_commit_parent_shas": [],
             "identity_commit_tree_sha": None,
@@ -267,8 +269,26 @@ class ReadOnlyGdkIdentityReturnVerifier:
                 base + "contents/" + IDENTITY_PATH + "?ref=" + branch_ref
             )
             existing = read(file_endpoint, allow_missing=True)
+            query = urlencode({
+                "path": IDENTITY_PATH,
+                "sha": BRANCH,
+                "per_page": 100,
+            })
+            history = read(base + "commits?" + query)
+            if not isinstance(history, list):
+                raise ConflictError("CONFLICT_APPROVED_IDENTITY_COMMIT_HISTORY_INVALID")
+            receipt["identity_path_commit_history_count"] = len(history)
+            receipt["identity_path_latest_commit_sha"] = (
+                history[0].get("sha") if history and isinstance(history[0], dict) else None
+            )
             if existing is None:
-                if head_sha == SOURCE:
+                if history:
+                    receipt.update(
+                        status="CONFLICT_APPROVED_IDENTITY_FILE_REMOVED_AFTER_RETURN",
+                        outcome="CONFLICT",
+                        failure_reason="PATH_HISTORY_SHOWS_RETURN_BUT_CURRENT_FILE_IS_ABSENT",
+                    )
+                elif head_sha == SOURCE:
                     receipt.update(
                         status="HOLD_APPROVED_IDENTITY_FILE_NOT_RETURNED",
                         outcome="NOT_RETURNED",
@@ -315,13 +335,7 @@ class ReadOnlyGdkIdentityReturnVerifier:
                     raise ConflictError("CONFLICT_APPROVED_IDENTITY_JSON_INVALID") from exc
                 raise ConflictError("CONFLICT_APPROVED_IDENTITY_BYTES_MISMATCH")
 
-            query = urlencode({
-                "path": IDENTITY_PATH,
-                "sha": BRANCH,
-                "per_page": 100,
-            })
-            history = read(base + "commits?" + query)
-            if not isinstance(history, list) or not history:
+            if not history:
                 raise ConflictError("CONFLICT_APPROVED_IDENTITY_COMMIT_HISTORY_MISSING")
             identity_commit_sha = history[0].get("sha") if isinstance(history[0], dict) else None
             if not isinstance(identity_commit_sha, str) or not HEX40.fullmatch(identity_commit_sha):
