@@ -22,7 +22,7 @@ ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 
 def wrapped_base64(raw):
     encoded = base64.b64encode(raw).decode("ascii")
-    return encoded[:20] + "\\n" + encoded[20:]
+    return encoded[:20] + "\n" + encoded[20:]
 
 
 def current_job(source_sha=SOURCE, request_id=REQUEST, source_branch=BRANCH):
