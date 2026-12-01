@@ -101,7 +101,7 @@ class FakeGitHub:
                 "tree": {"sha": self.tree_sha},
             },
         }
-        self.history = [{"sha": self.commit_sha}]
+        self.history = [] if file_state == "missing" else [{"sha": self.commit_sha}]
         self.tree = {
             "truncated": False,
             "tree": [{
@@ -206,6 +206,15 @@ class ReadOnlyGdkIdentityReturnTests(unittest.TestCase):
         self.assertNotEqual(receipt["observed_branch_head_sha"], receipt["identity_commit_sha"])
         self.assertEqual(receipt["identity_commit_parent_shas"], [SOURCE])
         self.assertTrue(receipt["identity_file_bytes_match"])
+        self.assertEqual(fake.writes, [])
+
+    def test_missing_file_with_path_history_is_conflict_not_not_returned(self):
+        fake = FakeGitHub(head=SOURCE, file_state="missing")
+        fake.history = [{"sha": "b" * 40}]
+        receipt = self.verify(fake)
+        self.assertEqual(receipt["status"], "CONFLICT")
+        self.assertIn("FILE_REMOVED_AFTER_RETURN", receipt["failure_reason"])
+        self.assertEqual(receipt["identity_path_commit_history_count"], 1)
         self.assertEqual(fake.writes, [])
 
     def test_branch_drift_without_identity_file_is_conflict(self):
