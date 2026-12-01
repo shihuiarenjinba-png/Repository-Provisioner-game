@@ -32,6 +32,7 @@ The new read-only validator is gdk_current_lineage_post_identity_preflight.py. I
 8. A separate WIN/LOSE revision gate and a separate physical GDK GUI / JA-EN UIA / LOST / human-QA gate. A cloud CI PASS never becomes a GUI PASS.
 
 Missing prerequisites produce explicit HOLD codes and an artifact-producing result. Invalid or cross-lineage evidence produces CONFLICT. No real CAS, MakePkg execution, signing, MSIXVC2 build, Store submission, or source mutation is performed.
+The Windows and Ubuntu pull-request jobs execute this current-state check and upload one JSON preflight receipt per OS. A successful CI job means the HOLD contract behaved correctly; it is not a GUI or package PASS.
 
 ## Current evidence snapshot — 2026-12-02
 
