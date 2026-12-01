@@ -212,7 +212,8 @@ class ReadOnlyGdkIdentityReturnTests(unittest.TestCase):
         fake = FakeGitHub(head=SOURCE, file_state="missing")
         fake.history = [{"sha": "b" * 40}]
         receipt = self.verify(fake)
-        self.assertEqual(receipt["status"], "CONFLICT")
+        self.assertEqual(receipt["outcome"], "CONFLICT")
+        self.assertEqual(receipt["status"], "CONFLICT_APPROVED_IDENTITY_FILE_REMOVED_AFTER_RETURN")
         self.assertIn("FILE_REMOVED_AFTER_RETURN", receipt["failure_reason"])
         self.assertEqual(receipt["identity_path_commit_history_count"], 1)
         self.assertEqual(fake.writes, [])
