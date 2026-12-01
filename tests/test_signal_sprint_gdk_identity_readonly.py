@@ -214,7 +214,7 @@ class ReadOnlyGdkIdentityReturnTests(unittest.TestCase):
         receipt = self.verify(fake)
         self.assertEqual(receipt["outcome"], "CONFLICT")
         self.assertEqual(receipt["status"], "CONFLICT_APPROVED_IDENTITY_FILE_REMOVED_AFTER_RETURN")
-        self.assertIn("FILE_REMOVED_AFTER_RETURN", receipt["failure_reason"])
+        self.assertIn("PATH_HISTORY_SHOWS_RETURN", receipt["failure_reason"])
         self.assertEqual(receipt["identity_path_commit_history_count"], 1)
         self.assertEqual(fake.writes, [])
 
