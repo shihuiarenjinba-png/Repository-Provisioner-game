@@ -100,6 +100,7 @@ class PostIdentityGdkTests(unittest.TestCase):
         self.assertEqual(r["gates"]["sdk_toolchain"]["reason"],"HOLD_GDK_SDK_ROOT_NOT_FOUND")
         self.assertEqual(r["gates"]["functional_win_lose_revision"]["reason"],"HOLD_REQUIRED_WIN_LOSE_REVISION_NOT_IN_FROZEN_SOURCE")
         self.assertEqual(r["first_missing_condition"],"approved_identity_file")
+        self.assertEqual(r["first_missing_reason"],"HOLD_APPROVED_IDENTITY_FILE_NOT_RETURNED")
         self.assertFalse(r["ordinary_msix_allowed"]); self.assertFalse(r["authorization"]["gdk_package_authorized"])
 
     def test_preview_sha_and_source_lineage_are_fail_closed(self):
@@ -155,6 +156,9 @@ class PostIdentityGdkTests(unittest.TestCase):
     def test_revision_mismatch_and_physical_gui_are_separate(self):
         with self.assertRaisesRegex(g.Hold,"REVISION_NOT_IN_FROZEN_SOURCE"): g.revision_ok(REV_HOLD,PREVIEW)
         with self.assertRaisesRegex(g.Hold,"PHYSICAL_GDK_GUI_RECEIPT_MISSING"): g.gui_ok(None,PREVIEW)
+        with tempfile.TemporaryDirectory() as td:
+            *_,gui=complete(td)
+            with self.assertRaises(g.Conflict): g.gui_ok(dict(gui,workflow_head_sha="0"*40),PREVIEW)
 
     def test_synthetic_complete_fixture_is_only_preflight_not_package_acceptance(self):
         with tempfile.TemporaryDirectory() as td:
